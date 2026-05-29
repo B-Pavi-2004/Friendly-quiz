@@ -1,5 +1,5 @@
 // Initialize Socket.io Connection
-const socket = io();
+const socket = io("https://friendly-quiz.onrender.com");
 
 // Application State
 let appState = {

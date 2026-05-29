@@ -1,0 +1,14 @@
+{
+  "name": "couples-quiz",
+  "version": "1.0.0",
+  "description": "A real-time quiz mobile-first app for couples.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "socket.io": "^4.7.5"
+  }
+}

@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TwoHearts Quiz — The Ultimate Couples Challenge</title>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700;800&family=Playfair+Display:ital,wght@0,600;1,600&display=swap" rel="stylesheet">
+  <!-- CSS Stylesheet -->
+  <link rel="stylesheet" href="style.css">
+  <!-- Socket.io -->
+  <script src="/socket.io/socket.io.js"></script>
+</head>
+<body>
+  <!-- Heart Floating Particles Background -->
+  <div id="particle-container" class="particles"></div>
+
+  <!-- Main Container -->
+  <main class="app-container">
+    
+    <!-- 1. WELCOME SCREEN -->
+    <section id="welcome-screen" class="screen active">
+      <div class="logo-container">
+        <div class="logo-heart">💖</div>
+        <h1 class="logo-title">TwoHearts</h1>
+        <p class="logo-subtitle">How well does your partner know you?</p>
+      </div>
+
+      <div class="action-card glass-panel">
+        <button id="btn-go-to-create" class="btn btn-primary">
+          <span class="btn-icon">✨</span> Create a Quiz Room
+        </button>
+        <div class="divider"><span>or</span></div>
+        <button id="btn-go-to-join" class="btn btn-secondary">
+          <span class="btn-icon">🔑</span> Join Existing Room
+        </button>
+      </div>
+    </section>
+
+    <!-- 2. CREATE QUIZ SCREEN -->
+    <section id="create-screen" class="screen">
+      <div class="header-bar">
+        <button class="btn-back btn-icon-only">←</button>
+        <h2>Set Up Your Quiz</h2>
+      </div>
+
+      <div class="glass-panel scroll-content">
+        <div class="input-group">
+          <label for="creator-name-input">Your Name</label>
+          <input type="text" id="creator-name-input" placeholder="e.g. Alex" maxlength="15">
+        </div>
+
+        <div class="templates-section">
+          <p class="section-label">Questions Setup</p>
+          <div class="btn-row">
+            <button id="btn-load-templates" class="btn btn-sm btn-accent">
+              🎒 Load 5 Fun Templates
+            </button>
+            <button id="btn-add-custom-question" class="btn btn-sm btn-outline">
+              ➕ Add Custom Question
+            </button>
+          </div>
+        </div>
+
+        <!-- Questions List Container -->
+        <div id="questions-list-container">
+          <!-- Dynamically populated questions go here -->
+        </div>
+
+        <div class="action-footer">
+          <button id="btn-submit-room" class="btn btn-primary btn-block">
+            🚀 Create Room & Get Code
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. JOIN QUIZ SCREEN -->
+    <section id="join-screen" class="screen">
+      <div class="header-bar">
+        <button class="btn-back btn-icon-only">←</button>
+        <h2>Join Your Partner</h2>
+      </div>
+
+      <div class="glass-panel">
+        <div class="input-group">
+          <label for="partner-name-input">Your Name</label>
+          <input type="text" id="partner-name-input" placeholder="e.g. Taylor" maxlength="15">
+        </div>
+
+        <div class="input-group">
+          <label for="room-code-input">4-Digit Room Code</label>
+          <input type="number" id="room-code-input" placeholder="e.g. 1234" pattern="\d*" maxlength="4">
+        </div>
+
+        <div class="action-footer">
+          <button id="btn-join-room" class="btn btn-primary btn-block">
+            ❤️ Enter Quiz Lobby
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. LOBBY SCREEN -->
+    <section id="lobby-screen" class="screen">
+      <div class="logo-container compact">
+        <h2>Lobby</h2>
+      </div>
+
+      <div class="glass-panel central-card">
+        <p class="lobby-instruction">Share this code with your partner:</p>
+        <div class="room-code-display" id="lobby-code">----</div>
+        
+        <button id="btn-copy-code" class="btn btn-sm btn-outline btn-center">
+          🔗 Copy Link / Code
+        </button>
+
+        <div class="players-status">
+          <div class="player-slot active" id="slot-creator">
+            <span class="slot-icon">👑</span>
+            <span class="slot-name" id="lobby-creator-name">Host</span>
+            <span class="slot-tag">Ready</span>
+          </div>
+
+          <div class="vs-heart">💖</div>
+
+          <div class="player-slot waiting" id="slot-partner">
+            <span class="slot-icon">👥</span>
+            <span class="slot-name" id="lobby-partner-name">Waiting for partner...</span>
+            <span class="slot-tag" id="lobby-partner-tag">Lobby</span>
+          </div>
+        </div>
+
+        <div class="lobby-action-area">
+          <p class="lobby-status-msg" id="lobby-status-msg">Waiting for partner to join...</p>
+          <button id="btn-start-game" class="btn btn-primary btn-block" disabled>
+            🔥 Start Game
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. GAME SCREEN -->
+    <section id="game-screen" class="screen">
+      <!-- Top info bar -->
+      <div class="game-meta-header">
+        <span class="question-tracker" id="game-q-tracker">Question 1 of 5</span>
+        <span class="game-score-display" id="game-live-score">Matches: 0</span>
+      </div>
+
+      <!-- Synchronized 20s Circle Timer -->
+      <div class="timer-container">
+        <svg class="timer-svg" viewBox="0 0 100 100">
+          <circle class="timer-bg" cx="50" cy="50" r="45"></circle>
+          <circle id="timer-progress" class="timer-progress" cx="50" cy="50" r="45"></circle>
+        </svg>
+        <div class="timer-text" id="game-timer-seconds">20</div>
+      </div>
+
+      <!-- Question display -->
+      <div class="question-card glass-panel" id="game-question-text">
+        Loading question...
+      </div>
+
+      <!-- Answers Grid -->
+      <div class="options-grid" id="game-options-grid">
+        <!-- 4 option buttons will be rendered here dynamically -->
+      </div>
+
+      <!-- Realtime statuses of players -->
+      <div class="players-answer-status">
+        <div class="status-indicator" id="status-creator-answered">
+          <span class="status-dot"></span>
+          <span class="status-player-name">Host</span>
+        </div>
+        <div class="status-indicator" id="status-partner-answered">
+          <span class="status-dot"></span>
+          <span class="status-player-name">Partner</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. REVEAL OVERLAY / SCREEN -->
+    <section id="reveal-screen" class="screen">
+      <div class="reveal-header">
+        <h2 id="reveal-title">Time's Up!</h2>
+        <p id="reveal-subtitle">Here is what you both chose</p>
+      </div>
+
+      <div class="reveal-comparison-card glass-panel">
+        <div class="reveal-item" id="reveal-creator-box">
+          <span class="reveal-label">Host Chose</span>
+          <div class="choice-bubble" id="reveal-creator-choice">--</div>
+        </div>
+
+        <div class="reveal-vs-heart" id="reveal-heart-anim">💖</div>
+
+        <div class="reveal-item" id="reveal-partner-box">
+          <span class="reveal-label">Partner Chose</span>
+          <div class="choice-bubble" id="reveal-partner-choice">--</div>
+        </div>
+      </div>
+
+      <div class="reveal-result-banner" id="reveal-result-banner">
+        Match! +1
+      </div>
+
+      <div class="reveal-correct-answer">
+        Correct Answer: <strong id="reveal-correct-option">Option</strong>
+      </div>
+      
+      <p class="reveal-next-msg">Next question in a few seconds...</p>
+    </section>
+
+    <!-- 7. RESULTS SCREEN -->
+    <section id="results-screen" class="screen">
+      <div class="logo-container compact">
+        <h2>Quiz Results</h2>
+      </div>
+
+      <div class="glass-panel results-card">
+        <div class="compatibility-meter">
+          <div class="meter-fill-container">
+            <svg class="meter-svg" viewBox="0 0 100 100">
+              <circle class="meter-bg" cx="50" cy="50" r="40"></circle>
+              <circle id="meter-progress-circle" class="meter-progress" cx="50" cy="50" r="40"></circle>
+            </svg>
+            <div class="meter-value" id="results-percentage">0%</div>
+          </div>
+        </div>
+
+        <h3 class="results-heading" id="results-heading">We are Soulmates!</h3>
+        <p class="results-summary" id="results-summary-text">You got 0 out of 0 matches.</p>
+
+        <div class="results-breakdown">
+          <h4>Match Breakdown</h4>
+          <ul class="breakdown-list" id="results-breakdown-list">
+            <!-- Populated dynamically -->
+          </ul>
+        </div>
+
+        <div class="action-footer">
+          <button id="btn-restart-game" class="btn btn-primary btn-block">
+            🔄 Play Again
+          </button>
+          <button id="btn-return-home" class="btn btn-outline btn-block">
+            🏠 Return to Main Menu
+          </button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
